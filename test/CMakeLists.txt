@@ -14,6 +14,7 @@ set(testFiles
     testconceptsstringable.cpp
     testdirectdownload.cpp
     testglobal.cpp
+    testhttprequestparser.cpp
     testhybridcoordinator.cpp
     testhybridfilebinding.cpp
     testhybridpieceownership.cpp

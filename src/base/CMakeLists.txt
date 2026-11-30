@@ -293,12 +293,6 @@ if (WIN32)
 endif()
 
 target_link_libraries(qbt_base
-    PRIVATE
-        OpenSSL::Crypto
-        OpenSSL::SSL
-        # find whatever zlib target that exists while being compatible with both
-        # FindZLIB (from cmake) and zlib own scripts
-        $<IF:$<TARGET_EXISTS:ZLIB::ZLIB>,ZLIB::ZLIB,ZLIB::ZLIBSTATIC>
     PUBLIC
         LibtorrentRasterbar::torrent-rasterbar
         Qt::Core
@@ -307,6 +301,12 @@ target_link_libraries(qbt_base
         Qt::Sql
         Qt::Xml
         qbt_common_cfg
+    PRIVATE
+        OpenSSL::Crypto
+        OpenSSL::SSL
+        # find whatever zlib target that exists while being compatible with both
+        # FindZLIB (from cmake) and zlib own scripts
+        $<IF:$<TARGET_EXISTS:ZLIB::ZLIB>,ZLIB::ZLIB,ZLIB::ZLIBSTATIC>
 )
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")

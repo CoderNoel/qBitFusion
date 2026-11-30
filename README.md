@@ -238,7 +238,7 @@ many contributors, and on [libtorrent] by Arvid Norberg.
 
 ## Relationship to qBittorrent
 
-qBitFusion is based on qBittorrent `release-5.3.0` and keeps its history. It is a separate project and is
+qBitFusion is based on qBittorrent `release-5.3.1` and keeps its history. It is a separate project and is
 **not affiliated with or endorsed by the qBittorrent project**.
 
 - Report qBitFusion problems here, not to qBittorrent.
