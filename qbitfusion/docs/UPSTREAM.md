@@ -5,7 +5,7 @@ the two relate and how to bring upstream fixes into this repository.
 
 ## Where the fork starts
 
-- Base: the upstream tag `release-5.3.0` (commit `9213075dd`).
+- Base: the upstream tag `release-5.3.0` (commit `9213075dd`). Merged since: `release-5.3.1` (2026-11-30).
 - Everything after that tag on the default branch is qBitFusion's own work.
 - The upstream history is kept on purpose. It is what makes `git merge` with a later upstream release
   possible, it preserves the authorship of every upstream contributor, and it is the normal way to publish
@@ -32,6 +32,27 @@ provider. Watch the log of the first release after an upstream merge.
 
 To stop automatic merging, delete the `gh pr merge ... --auto` line at the end of the workflow; every
 upstream release then waits as a pull request.
+
+### The token it needs (one-time setup)
+
+GitHub refuses changes to `.github/workflows/` from a workflow's built-in token, and qBittorrent's
+releases usually change its CI files. Without a token of its own, the sync cannot push the merge branch:
+this is why qBittorrent 5.3.1 (released 2026-11-24) failed every day until it was merged by hand on
+2026-11-30. The workflow reads the token from the repository secret `UPSTREAM_SYNC_TOKEN`:
+
+1. GitHub > Settings (your account) > Developer settings > Personal access tokens > Fine-grained tokens >
+   Generate new token.
+2. Repository access: only `CoderNoel/qBitFusion`. Permissions: **Contents**, **Pull requests** and
+   **Workflows**, each "Read and write". Pick an expiry and note it.
+3. In the repository: Settings > Secrets and variables > Actions > New repository secret, named
+   `UPSTREAM_SYNC_TOKEN`, with the token as its value.
+4. Actions > Upstream sync > Run workflow, to check it.
+
+The token is used only to push the merge branch, open its pull request and turn on auto-merge; the rest
+uses the built-in token. Pull requests opened with it start CI by themselves.
+
+When a run fails for any reason, the workflow opens an issue titled "Upstream sync is failing" (or
+updates it), and the next successful run closes it. An expired token shows up that way.
 
 ## Merging by hand
 
@@ -82,7 +103,7 @@ of a conflict:
 To see every upstream file this fork has touched:
 
 ```bash
-git diff --name-status release-5.3.0 HEAD | grep '^M'
+git diff --name-status release-5.3.1 HEAD | grep '^M'   # the newest merged upstream tag
 ```
 
 ## Sending changes the other way

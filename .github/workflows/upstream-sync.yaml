@@ -14,6 +14,13 @@ name: Upstream sync
 # a pull request for review, never merged automatically.
 #
 # How to resolve a conflicting pull request: qbitfusion/docs/UPSTREAM.md
+#
+# GitHub does not let the built-in token push changes to .github/workflows, and qBittorrent's releases
+# usually change its CI files. The push and the pull request therefore use the UPSTREAM_SYNC_TOKEN
+# secret: a fine-grained personal access token for this repository only, with Contents, Pull requests
+# and Workflows set to read and write. A pull request opened with it also starts CI on its own.
+# When a run fails, an issue titled "Upstream sync is failing" is opened (or updated), and it is closed
+# by the next run that succeeds.
 
 on:
   schedule:
@@ -34,7 +41,7 @@ jobs:
       contents: write  # push the merge branch
       pull-requests: write  # open the pull request and turn on auto-merge
       actions: write  # start the Windows build on the branch, and the Release workflow
-      issues: write  # create the "upstream" label if it is missing
+      issues: write  # create the "upstream" label, and report a failing sync
 
     steps:
       - name: Checkout repository
@@ -47,9 +54,19 @@ jobs:
       - name: Sync
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           gh auth setup-git
+
+          # Pushing the merge branch and opening its pull request need a token that may change workflows.
+          if [ -n "${PUSH_TOKEN:-}" ]; then
+            with_push_token() { GH_TOKEN="${PUSH_TOKEN}" "$@"; }
+          else
+            echo "::warning::The UPSTREAM_SYNC_TOKEN secret is not set, so a qBittorrent release that changes workflow files cannot be pushed. See qbitfusion/docs/UPSTREAM.md."
+            with_push_token() { "$@"; }
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/qbittorrent/qBittorrent.git
@@ -110,7 +127,7 @@ jobs:
             git branch --quiet -f "${branch}" "${target}"
             git switch --quiet "${branch}"
           fi
-          git push --quiet origin "${branch}"
+          with_push_token git push --quiet origin "${branch}"
 
           compare="https://github.com/qbittorrent/qBittorrent/compare/${base}...${target}"
           if [ "${clean}" = true ] && [ "${automatic}" = true ]; then
@@ -140,13 +157,47 @@ jobs:
 
           Upstream changes: ${compare}"
           fi
-          gh pr create --repo "${GITHUB_REPOSITORY}" --base main --head "${branch}" --label upstream \
+          with_push_token gh pr create --repo "${GITHUB_REPOSITORY}" --base main --head "${branch}" --label upstream \
             --title "Merge qBittorrent ${name}" --body "${body}"
 
-          if [ "${clean}" = true ]; then
-            # A pull request opened by this workflow does not start other workflows on its own.
+          if [ "${clean}" = true ] && [ -z "${PUSH_TOKEN:-}" ]; then
+            # A pull request opened with the built-in token does not start other workflows on its own.
             gh workflow run ci_windows.yaml --repo "${GITHUB_REPOSITORY}" --ref "${branch}"
           fi
           if [ "${clean}" = true ] && [ "${automatic}" = true ]; then
-            gh pr merge "${branch}" --repo "${GITHUB_REPOSITORY}" --auto --merge
+            # The merge carries upstream's workflow changes into main, so it needs the same token.
+            with_push_token gh pr merge "${branch}" --repo "${GITHUB_REPOSITORY}" --auto --merge
+          fi
+
+      # A failing sync must not go unnoticed: one issue, updated on each failed run, closed when it works.
+      - name: Report the result
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Upstream sync is failing"
+          gh label create upstream --repo "${GITHUB_REPOSITORY}" --color 0E8A16 \
+            --description "Merging or tracking qBittorrent releases" 2>/dev/null || true
+          number="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --label upstream \
+            --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+
+          if [ "${OUTCOME}" = "success" ]; then
+            if [ -n "${number}" ]; then
+              gh issue close "${number}" --repo "${GITHUB_REPOSITORY}" --comment "The sync works again: ${RUN_URL}"
+            fi
+            exit 0
+          fi
+
+          body="The daily sync with qBittorrent failed, so a new qBittorrent release may not be reaching qBitFusion.
+
+          Latest failed run: ${RUN_URL}
+
+          If its log says the push was refused \"without workflows permission\", the UPSTREAM_SYNC_TOKEN secret is missing or has expired; qbitfusion/docs/UPSTREAM.md says how to set it. This issue is updated on every failed run and closed by the first run that succeeds."
+          if [ -n "${number}" ]; then
+            gh issue edit "${number}" --repo "${GITHUB_REPOSITORY}" --body "${body}"
+          else
+            gh issue create --repo "${GITHUB_REPOSITORY}" --title "${title}" --label upstream --body "${body}"
           fi
