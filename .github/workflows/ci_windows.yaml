@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   ci:
-    name: Build (${{ matrix.libtorrent.version }}, ${{ matrix.config.arch }})
+    # qBitFusion: the ruleset on main requires this check by name, so it must not contain a version number.
+    name: Build (Windows, ${{ matrix.config.arch }})
     runs-on: ${{ matrix.config.os }}
     permissions:
       contents: read  # check out the repository
@@ -23,12 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         libtorrent:
-          - version: "2.1.2"
+          - version: "2.1.3"
             boost_major_version: "1"
             boost_minor_version: "91"
             boost_patch_version: "0"
             libt_build_flags: ""
-          # qBitFusion: only libtorrent 2.1.2 is tested. Add 2.0.x / 1.2.x here once they are verified.
+          # qBitFusion: only libtorrent 2.1.x is tested. Add 2.0.x / 1.2.x here once they are verified.
         config:
         - os: windows-latest
           arch: x64

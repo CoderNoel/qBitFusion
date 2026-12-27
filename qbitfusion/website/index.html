@@ -398,7 +398,7 @@
                 </dl>
 
                 <div class="specs reveal">
-                    <div class="spec"><h3>Platforms</h3><p>Built and tested on Windows 11 only (MSVC, Qt 6.10.3, libtorrent 2.1.2). Linux and macOS have never been compiled.</p></div>
+                    <div class="spec"><h3>Platforms</h3><p>Built and tested on Windows 11 only (MSVC, Qt 6.10.3, libtorrent 2.1.3). Linux and macOS have never been compiled.</p></div>
                     <div class="spec"><h3>Providers</h3><p>Real-Debrid only. Torrents that are v2-only can't use it.</p></div>
                     <div class="spec"><h3>Not yet seen live</h3><p>Switching between the service and the swarm mid-download, and using both at once, are covered by automated tests but haven't happened yet with a real account. Nor have several selected files in one torrent, a link expiring mid-transfer, OAuth token refresh, and adding a torrent to the account from the app.</p></div>
                     <div class="spec"><h3>Both at once</h3><p>Off by default. Measured only on one machine, with a local test server and one local seed: with each held to 768 KiB/s, the two together were about 1.6 times as fast as either alone. Not yet tried with the real service or a real swarm. A few of its parts (the priorities saved in resume data, hiding pieces again after you change file priorities, holding back "completed" while a hidden piece is missing) have no automated test.</p></div>

@@ -52,6 +52,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QNetworkAccessManager>
+#include <QRandomGenerator>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -358,6 +359,40 @@ namespace
         return lt::session_params(std::move(p));
     }
 
+    // Waits until a session that stands in for the swarm accepts connections.
+    // For port 0 the system picks a free TCP port, and libtorrent then needs the same number for UDP.
+    // Windows can have that number reserved for UDP only (Hyper-V, containers). libtorrent retries when a
+    // port is in use, but not when it is reserved: it then never listens. So try another port here.
+    bool waitUntilListening(lt::session &ses)
+    {
+        for (int attempt = 0; attempt < 10; ++attempt)
+        {
+            QString error;
+            const bool settled = QTest::qWaitFor([&ses, &error]
+            {
+                if (ses.listen_port() != 0)
+                    return true;
+                std::vector<lt::alert *> alerts;
+                ses.pop_alerts(&alerts);
+                for (const lt::alert *a : alerts)
+                {
+                    if (lt::alert_cast<lt::listen_failed_alert>(a))
+                        error = QString::fromStdString(a->message());
+                }
+                return !error.isEmpty();
+            }, 5000);
+            if (ses.listen_port() != 0)
+                return true;
+
+            qInfo("seed is not listening, trying another port: %s", settled ? qPrintable(error) : "timeout");
+            lt::settings_pack p;
+            p.set_str(lt::settings_pack::listen_interfaces
+                    , "127.0.0.1:" + std::to_string(QRandomGenerator::global()->bounded(20000, 49000)));
+            ses.apply_settings(std::move(p));
+        }
+        return false;
+    }
+
     qint64 now()
     {
         return QDateTime::currentMSecsSinceEpoch();
@@ -548,7 +583,7 @@ private:
         const lt::torrent_handle seedHandle = r.seed->add_torrent(seedAtp);
         if (bytesPerSecond > 0)
             seedHandle.set_upload_limit(bytesPerSecond);
-        QTRY_VERIFY_WITH_TIMEOUT(r.seed->listen_port() != 0, 5000);
+        QVERIFY(waitUntilListening(*r.seed));
         // A peer that connects before the seed's torrent is ready is turned away and retried only
         // much later.
         QTRY_VERIFY_WITH_TIMEOUT(seedHandle.status({}).state == lt::torrent_status::seeding, 20000);
@@ -735,7 +770,7 @@ private slots:
         seedAtp.save_path = r.src.string();
         seedAtp.flags |= lt::torrent_flags::seed_mode;
         seedSes.add_torrent(seedAtp);
-        QTRY_VERIFY_WITH_TIMEOUT(seedSes.listen_port() != 0, 5000);
+        QVERIFY(waitUntilListening(seedSes));
         r.sink.handle.connect_peer({boost::asio::ip::make_address("127.0.0.1"), static_cast<unsigned short>(seedSes.listen_port())});
 
         QTRY_VERIFY_WITH_TIMEOUT(r.finished, 30000);
@@ -815,7 +850,7 @@ private slots:
         seedAtp.save_path = r.src.string();
         seedAtp.flags |= lt::torrent_flags::seed_mode;
         seedSes.add_torrent(seedAtp);
-        QTRY_VERIFY_WITH_TIMEOUT(seedSes.listen_port() != 0, 5000);
+        QVERIFY(waitUntilListening(seedSes));
         r.sink.handle.connect_peer({boost::asio::ip::make_address("127.0.0.1"), static_cast<unsigned short>(seedSes.listen_port())});
 
         QTRY_VERIFY_WITH_TIMEOUT(r.finished, 30000);

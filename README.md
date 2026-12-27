@@ -130,7 +130,7 @@ What is missing or unverified:
 
 | Area | Limitation |
 | --- | --- |
-| Platforms | Only Windows 11 (MSVC, Qt 6.10.3, libtorrent 2.1.2) is built and tested. Linux and macOS have never been compiled. Other libtorrent versions are untested. |
+| Platforms | Only Windows 11 (MSVC, Qt 6.10.3, libtorrent 2.1.3) is built and tested. Linux and macOS have never been compiled. Other libtorrent versions are untested. |
 | Providers | Real-Debrid only. v2-only torrents cannot use it. |
 | Real-Debrid coverage | Not yet seen live: several selected files in one torrent, a link expiring during a transfer, OAuth token refresh, and adding a torrent to the account from the app. |
 | Privacy | "Debrid only makes no swarm connections" is enforced in code and tested at the API level. It has not been confirmed with a packet capture. Your provider still knows what you download. |
@@ -184,7 +184,7 @@ These are self-contained enough for a pull request. Roughly in order of size:
 Requirements: Windows 10 or 11, Visual Studio 2022 with the C++ workload, Git, Python 3, PowerShell 7.
 
 ```powershell
-# once: builds the pinned toolchain into .deps (Qt 6.10.3, Boost, OpenSSL, libtorrent 2.1.2)
+# once: builds the pinned toolchain into .deps (Qt 6.10.3, Boost, OpenSSL, libtorrent 2.1.3)
 pwsh qbitfusion/scripts/bootstrap-windows.ps1
 
 # build and run all tests
@@ -238,7 +238,7 @@ many contributors, and on [libtorrent] by Arvid Norberg.
 
 ## Relationship to qBittorrent
 
-qBitFusion is based on qBittorrent `release-5.3.1` and keeps its history. It is a separate project and is
+qBitFusion is based on qBittorrent `release-5.3.2` and keeps its history. It is a separate project and is
 **not affiliated with or endorsed by the qBittorrent project**.
 
 - Report qBitFusion problems here, not to qBittorrent.
