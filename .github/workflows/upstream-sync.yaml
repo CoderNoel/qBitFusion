@@ -8,6 +8,8 @@ name: Upstream sync
 #      they pass. Nobody has to look at it.
 #    - Conflicts only inside .github/workflows: the conflicting lines keep this fork's version, everything
 #      else comes from upstream, and the result is treated as a clean merge.
+#    - Another libtorrent series: a newer patch version (2.1.4 instead of 2.1.3) arrives with the merge and
+#      is tested with it. A move to another series (2.2) is left open for a person.
 #    - Other conflicts: the pull request is left open for a person (or an agent) to resolve.
 # 2. If the newest merged qBittorrent release has no qBitFusion release yet, the Release workflow is
 #    started, and installed copies then update themselves.
@@ -137,9 +139,16 @@ jobs:
             resolved="${conflicts}"
           }
 
+          # The libtorrent version the Windows build and the Release workflow use.
+          libtorrent_version() {
+            yq '.jobs.ci.strategy.matrix.libtorrent[0].version' .github/workflows/ci_windows.yaml
+          }
+
           name="${target#release-}"
           resolved=""
+          libtorrent_note=""
           git switch --quiet -c "${branch}" origin/main
+          libtorrent_before="$(libtorrent_version)"
           if git merge --no-ff --no-edit -m "Merge qBittorrent ${name}" "${target}"; then
             clean=true
           elif resolve_workflow_conflicts; then
@@ -153,6 +162,17 @@ jobs:
             git branch --quiet -f "${branch}" "${target}"
             git switch --quiet "${branch}"
           fi
+          if [ "${clean}" = true ]; then
+            libtorrent_after="$(libtorrent_version)"
+            if [ "${libtorrent_after}" != "${libtorrent_before}" ]; then
+              libtorrent_note="libtorrent changes from ${libtorrent_before} to ${libtorrent_after}."
+              if ! [[ "${libtorrent_after}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "${libtorrent_after%.*}" != "${libtorrent_before%.*}" ]; then
+                automatic=false
+                libtorrent_note="${libtorrent_note} This is not a patch update of ${libtorrent_before%.*}, so a person has to check it."
+              fi
+              echo "${libtorrent_note}"
+            fi
+          fi
           with_push_token git push --quiet origin "${branch}"
 
           compare="https://github.com/qbittorrent/qBittorrent/compare/${base}...${target}"
@@ -163,7 +183,7 @@ jobs:
 
           Upstream changes: ${compare}"
           elif [ "${clean}" = true ]; then
-            body="qBittorrent ${name} starts a new release series. It merged without conflicts, but a new series can change the required Qt, libtorrent and compiler versions, so it is not merged automatically.
+            body="qBittorrent ${name} merged without conflicts, but it starts a new release series or moves to another libtorrent series. That can change the required Qt, libtorrent and compiler versions, so it is not merged automatically.
 
           Check the toolchain versions in .github/workflows (and qbitfusion/scripts/bootstrap-windows.ps1) against upstream's, then merge with a merge commit (not squash).
 
@@ -187,6 +207,11 @@ jobs:
             body="${body}
 
           Only CI workflow files conflicted. The conflicting lines keep this fork's version: ${resolved//$'\n'/, }"
+          fi
+          if [ -n "${libtorrent_note}" ]; then
+            body="${body}
+
+          ${libtorrent_note}"
           fi
           with_push_token gh pr create --repo "${GITHUB_REPOSITORY}" --base main --head "${branch}" --label upstream \
             --title "Merge qBittorrent ${name}" --body "${body}"

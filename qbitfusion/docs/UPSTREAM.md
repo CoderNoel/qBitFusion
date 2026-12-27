@@ -23,6 +23,9 @@ The workflow [`upstream-sync.yaml`](../../.github/workflows/upstream-sync.yaml) 
     installed copies update themselves. Nobody has to do anything.
   - If only files in `.github/workflows/` conflict, the conflicting lines keep this fork's version, the rest
     of those files is merged, and it goes on like a clean merge. The pull request names the files.
+  - A newer patch version of libtorrent (2.1.4 instead of 2.1.3) arrives with the merge, and the build and
+    all tests run with it. If the merge moves to another libtorrent series (2.2), the pull request stays open
+    for a person. Either way it names the versions.
   - If anything else conflicts, the pull request stays open for a person, or an agent working for one, to
     resolve. The pull request's description says how.
 - **A new series** (5.4, 6.0) is always a pull request for review, even when it merges cleanly. A new series
@@ -32,8 +35,9 @@ The workflow [`upstream-sync.yaml`](../../.github/workflows/upstream-sync.yaml) 
 The pull request can only merge itself if the check that the ruleset on `main` requires is the Windows
 build, `Build (Windows, x64)`. That name has no version number on purpose: a required check that no longer
 exists is waited for forever. The Release workflow builds with the libtorrent version of
-`ci_windows.yaml`. Its Qt version, and the versions in `qbitfusion/scripts/bootstrap-windows.ps1`, have to
-be changed by hand when upstream raises them.
+`ci_windows.yaml`. Its Qt version, the versions in `qbitfusion/scripts/bootstrap-windows.ps1` and the
+versions named in the README, the website and `STATUS.md` have to be changed by hand when upstream raises
+them.
 
 What this cannot catch: a clean merge with passing tests can still break something the tests do not cover.
 The hybrid transport's own tests run on every merge, but nothing here downloads a real torrent from a real
