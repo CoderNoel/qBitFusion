@@ -5,7 +5,8 @@ the two relate and how to bring upstream fixes into this repository.
 
 ## Where the fork starts
 
-- Base: the upstream tag `release-5.3.0` (commit `9213075dd`). Merged since: `release-5.3.1` (2026-11-30).
+- Base: the upstream tag `release-5.3.0` (commit `9213075dd`). Merged since: `release-5.3.1` (2026-11-30),
+  `release-5.3.2` (2026-12-27).
 - Everything after that tag on the default branch is qBitFusion's own work.
 - The upstream history is kept on purpose. It is what makes `git merge` with a later upstream release
   possible, it preserves the authorship of every upstream contributor, and it is the normal way to publish
@@ -61,8 +62,8 @@ For a conflicting pull request, or to merge an upstream release before the daily
 ```bash
 git remote add upstream https://github.com/qbittorrent/qBittorrent.git   # once
 git fetch upstream --tags
-git switch -c merge/release-5.3.1 origin/main
-git merge release-5.3.1
+git switch -c merge/release-5.3.2 origin/main
+git merge release-5.3.2
 ```
 
 Resolve conflicts, then build, run every test and check the feature-off behavior before opening a pull
@@ -103,7 +104,7 @@ of a conflict:
 To see every upstream file this fork has touched:
 
 ```bash
-git diff --name-status release-5.3.1 HEAD | grep '^M'   # the newest merged upstream tag
+git diff --name-status release-5.3.2 HEAD | grep '^M'   # the newest merged upstream tag
 ```
 
 ## Sending changes the other way

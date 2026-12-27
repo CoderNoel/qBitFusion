@@ -7,9 +7,9 @@ Last reviewed: 2026-11-18.
 
 ## Baseline
 
-- qBittorrent `release-5.3.1` (commit `f3cfbccd4`), merged on 2026-11-30. The fork started from
+- qBittorrent `release-5.3.2` (commit `63f379494`), merged on 2026-12-27. The fork started from
   `release-5.3.0` (commit `9213075dd`).
-- Built and tested with: Windows 11, MSVC 14.44, CMake 4.4 with Ninja, Qt 6.10.3, libtorrent 2.1.2
+- Built and tested with: Windows 11, MSVC 14.44, CMake 4.4 with Ninja, Qt 6.10.3, libtorrent 2.1.3
   (`deprecated-functions=OFF`), Boost 1.91.0, OpenSSL 3.6, zlib 1.3.
 - Reproduce with `pwsh qbitfusion/scripts/bootstrap-windows.ps1`, then
   `pwsh qbitfusion/scripts/build-windows.ps1`.

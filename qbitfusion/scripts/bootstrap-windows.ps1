@@ -7,11 +7,11 @@
     - vcpkg triplet x64-windows-static-md-release: boost-build, openssl, zlib
     - Boost 1.91.0 headers staged with b2 --with-headers
     - Qt 6.10.3 win64_msvc2022_64 (qtbase qtsvg qttools + qtimageformats) via aqtinstall
-    - libtorrent v2.1.2, static, C++20, deprecated-functions=OFF
+    - libtorrent v2.1.3, static, C++20, deprecated-functions=OFF
   Everything is installed under <repo>/.deps (git-excluded). No user profile data is touched.
 
 .PARAMETER Libtorrent
-  libtorrent tag to build (default 2.1.2, the pinned baseline).
+  libtorrent tag to build (default 2.1.3, the pinned baseline).
 
 .PARAMETER QtVersion
   Qt version to install (default 6.10.3, the version the Windows workflow uses).
@@ -20,7 +20,7 @@
   Boost version whose headers are staged (default 1.91.0).
 #>
 param(
-    [string]$Libtorrent = "2.1.2",
+    [string]$Libtorrent = "2.1.3",
     [string]$QtVersion = "6.10.3",
     [string]$Boost = "1.91.0"
 )
