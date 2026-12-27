@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   ci:
-    name: Build (${{ matrix.libtorrent.version }}, ${{ matrix.config.arch }})
+    # qBitFusion: the ruleset on main requires this check by name, so it must not contain a version number.
+    name: Build (Windows, ${{ matrix.config.arch }})
     runs-on: ${{ matrix.config.os }}
     permissions:
       contents: read  # check out the repository

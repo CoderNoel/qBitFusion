@@ -32,6 +32,7 @@ jobs:
       revision: ${{ steps.version.outputs.revision }}
       version: ${{ steps.version.outputs.version }}
       previous: ${{ steps.version.outputs.previous }}
+      libtorrent: ${{ steps.toolchain.outputs.libtorrent }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -62,6 +63,17 @@ jobs:
             echo "version=${upstream}.${revision}"
             echo "previous=$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
           } >> "$GITHUB_OUTPUT"
+
+      # Ship the libtorrent that the Windows CI tests, so a merged qBittorrent release cannot leave this behind.
+      - name: Read the libtorrent version from the Windows CI
+        id: toolchain
+        if: steps.version.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          libtorrent="$(yq -o=json -I=0 '[.jobs.ci.strategy.matrix.libtorrent[0]]' .github/workflows/ci_windows.yaml)"
+          jq -e '.[0].version | test("^[0-9.]+$")' <<< "${libtorrent}"
+          echo "libtorrent=${libtorrent}" >> "$GITHUB_OUTPUT"
 
       - name: Check the signing key
         shell: bash
@@ -96,12 +108,7 @@ jobs:
 
     strategy:
       matrix:
-        libtorrent:
-          - version: "2.1.2"
-            boost_major_version: "1"
-            boost_minor_version: "91"
-            boost_patch_version: "0"
-            libt_build_flags: ""
+        libtorrent: ${{ fromJSON(needs.plan.outputs.libtorrent) }}
         config:
         - os: windows-latest
           arch: x64

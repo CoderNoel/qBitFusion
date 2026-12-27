@@ -6,7 +6,9 @@ name: Upstream sync
 #    5.3.0), it is merged on a branch and a pull request is opened.
 #    - Clean merge: the Windows build and all tests run on it, and the pull request merges itself when
 #      they pass. Nobody has to look at it.
-#    - Conflicts: the pull request is left open for a person (or an agent) to resolve.
+#    - Conflicts only inside .github/workflows: the conflicting lines keep this fork's version, everything
+#      else comes from upstream, and the result is treated as a clean merge.
+#    - Other conflicts: the pull request is left open for a person (or an agent) to resolve.
 # 2. If the newest merged qBittorrent release has no qBitFusion release yet, the Release workflow is
 #    started, and installed copies then update themselves.
 #
@@ -115,10 +117,34 @@ jobs:
             exit 0
           fi
 
+          # Finishes a merge that conflicts only in CI workflow files: the conflicting lines keep this fork's
+          # version, the rest of each file is merged as usual. Fails if anything else conflicts.
+          resolve_workflow_conflicts() {
+            local conflicts file dir
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            [ -n "${conflicts}" ] || return 1
+            if grep -qv '^\.github/workflows/' <<< "${conflicts}"; then return 1; fi
+            dir="$(mktemp -d)"
+            while IFS= read -r file; do
+              # all three versions must exist; a file deleted on one side needs a person
+              git show ":1:${file}" > "${dir}/base" || return 1
+              git show ":2:${file}" > "${dir}/ours" || return 1
+              git show ":3:${file}" > "${dir}/theirs" || return 1
+              git merge-file -p --ours "${dir}/ours" "${dir}/base" "${dir}/theirs" > "${file}" || return 1
+              git add -- "${file}" || return 1
+            done <<< "${conflicts}"
+            git commit --quiet -m "Merge qBittorrent ${name}" || return 1
+            resolved="${conflicts}"
+          }
+
           name="${target#release-}"
+          resolved=""
           git switch --quiet -c "${branch}" origin/main
           if git merge --no-ff --no-edit -m "Merge qBittorrent ${name}" "${target}"; then
             clean=true
+          elif resolve_workflow_conflicts; then
+            clean=true
+            echo "Conflicts only in workflow files, resolved with this fork's lines: ${resolved}"
           else
             clean=false
             git merge --abort
@@ -156,6 +182,11 @@ jobs:
           and open a pull request from resolve-${name}. Merge it with a merge commit (not squash), so that later upstream releases still merge. Where conflicts usually are, and how to resolve them: qbitfusion/docs/UPSTREAM.md
 
           Upstream changes: ${compare}"
+          fi
+          if [ -n "${resolved}" ]; then
+            body="${body}
+
+          Only CI workflow files conflicted. The conflicting lines keep this fork's version: ${resolved//$'\n'/, }"
           fi
           with_push_token gh pr create --repo "${GITHUB_REPOSITORY}" --base main --head "${branch}" --label upstream \
             --title "Merge qBittorrent ${name}" --body "${body}"
